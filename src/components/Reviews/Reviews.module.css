@@ -1,0 +1,166 @@
+.reviews {
+  background: #fffaf2;
+  color: #17352d;
+  text-align: left;
+}
+
+.reviews *,
+.reviews *::before,
+.reviews *::after {
+  box-sizing: border-box;
+}
+
+.reviews__section {
+  max-width: 1248px;
+  margin: 0 auto;
+  padding: 56px 24px;
+}
+
+.reviews__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.reviews__label {
+  color: #c95a36;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reviews__title {
+  margin: 8px 0 0;
+  color: inherit;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.2;
+}
+
+.reviews__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews__card {
+  padding: 28px;
+  border-radius: 18px;
+  background: #e6f0ea;
+  overflow-wrap: anywhere;
+}
+
+.reviews__name {
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: 20px;
+}
+
+.reviews__text {
+  margin: 0;
+  color: #4d645d;
+  line-height: 1.6;
+}
+
+.reviews__button,
+.reviews__cancel {
+  padding: 14px 24px;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reviews__button {
+  background: #c95a36;
+  color: #fff;
+}
+
+.reviews__button:hover {
+  background: #b04a29;
+}
+
+.reviews__cancel {
+  background: #e6f0ea;
+  color: #17352d;
+}
+
+.reviews__button:focus-visible,
+.reviews__cancel:focus-visible,
+.reviews__field input:focus-visible,
+.reviews__field textarea:focus-visible {
+  outline: 3px solid #e2704a;
+  outline-offset: 2px;
+}
+
+.reviews__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(23, 53, 45, 0.6);
+}
+
+.reviews__modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 28px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(23, 53, 45, 0.12);
+}
+
+.reviews__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #71857f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reviews__field input,
+.reviews__field textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dfe7e3;
+  border-radius: 10px;
+  background: #fff;
+  color: #17352d;
+  font: inherit;
+  font-size: 15px;
+}
+
+.reviews__field textarea {
+  resize: vertical;
+}
+
+.reviews__error {
+  margin: 0;
+  color: #b3261e;
+}
+
+@media (max-width: 600px) {
+  .reviews__section {
+    padding: 40px 16px;
+  }
+
+  .reviews__button {
+    width: 100%;
+  }
+}

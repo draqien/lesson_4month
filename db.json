@@ -1,0 +1,79 @@
+{
+  "cards": [
+    {
+      "id": "1",
+      "image": "https://images.unsplash.com/photo-1766321258844-6541b34b2940?auto=format&fit=crop&q=70&w=800&h=500",
+      "title": "Квартира в центре",
+      "subtitle": "2 комнаты · 64 м² · 7 этаж",
+      "price": "$ 92 000"
+    },
+    {
+      "id": "2",
+      "image": "https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?auto=format&fit=crop&q=70&w=800&h=500",
+      "title": "Дом с садом",
+      "subtitle": "4 комнаты · 160 м² · гараж",
+      "price": "$ 185 000"
+    },
+    {
+      "id": "3",
+      "image": "https://images.unsplash.com/photo-1727816394573-4760aebb0ee9?auto=format&fit=crop&q=70&w=800&h=500",
+      "title": "Апартаменты с видом",
+      "subtitle": "1 комната · 48 м² · терраса",
+      "price": "$ 74 000"
+    },
+    {
+      "id": "4",
+      "image": "https://images.unsplash.com/photo-1766321258844-6541b34b2940?auto=format&fit=crop&q=70&w=800&h=500",
+      "title": "Семейная квартира у парка",
+      "subtitle": "3 комнаты · 86 м² · 4 этаж",
+      "price": "$ 118 000"
+    },
+    {
+      "id": "5",
+      "image": "https://images.unsplash.com/photo-1706808849777-96e0d7be3bb7?auto=format&fit=crop&q=70&w=800&h=500",
+      "title": "Таунхаус в тихом районе",
+      "subtitle": "3 комнаты · 120 м² · двор",
+      "price": "$ 135 000"
+    },
+    {
+      "id": "6",
+      "image": "https://images.unsplash.com/photo-1727816394573-4760aebb0ee9?auto=format&fit=crop&q=70&w=800&h=500",
+      "title": "Студия для старта",
+      "subtitle": "1 комната · 32 м² · 9 этаж",
+      "price": "$ 48 000"
+    }
+  ],
+  "requests": [
+    {
+      "name": "Michael",
+      "email": "michaeldesanta@gmail.com",
+      "type": "flat",
+      "message": "hello there",
+      "id": "af2LHNR2M_s"
+    }
+  ],
+  "todos": [
+    {
+      "title": "Finish 6th homework",
+      "id": "coYjImEhXkQ"
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Timur",
+      "text": "Test number 1",
+      "id": "nWNZhamRB3A"
+    },
+    {
+      "name": "Dr Doom",
+      "text": "Thor will die",
+      "id": "Ldg6g95QG3o"
+    },
+    {
+      "name": "Hii",
+      "text": "Helloooooo",
+      "id": "vkggaIDMM4A"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

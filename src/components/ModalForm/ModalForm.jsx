@@ -1,102 +1,167 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import classes from './ModalForm.module.css'
 
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/requests'
+const REQUEST_TIMEOUT = 10_000
+
+const NAME_MIN = 2
+const NAME_MAX = 50
+const EMAIL_MAX = 254
+const EMAIL_LOCAL_MAX = 64
 const MESSAGE_MAX = 500
 
-const initialValues = { name: '', email: '', type: 'flat', message: '' }
+const NAME_PATTERN = /^(?:\p{L}\p{M}*)+(?:[ '’-](?:\p{L}\p{M}*)+)*$/u
+const EMAIL_PATTERN = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i
+
+const TYPE_OPTIONS = [
+    { value: 'flat', label: 'Квартиру' },
+    { value: 'house', label: 'Дом' },
+    { value: 'apartment', label: 'Апартаменты' }
+]
+
+const INITIAL_VALUES = { name: '', email: '', type: TYPE_OPTIONS[0].value, message: '' }
+
+const normalizeName = (value) => value.normalize('NFC').trim().replace(/\s+/g, ' ')
+
+const normalizeEmail = (value) => {
+    const email = value.trim()
+    const at = email.lastIndexOf('@')
+    return at === -1 ? email : email.slice(0, at) + email.slice(at).toLowerCase()
+}
 
 const validators = {
     name: (value) => {
-        const v = value.trim()
+        const v = normalizeName(value)
         if (!v) return 'Укажите имя'
-        if (v.length < 2) return 'Имя должно содержать минимум 2 символа'
-        if (v.length > 50) return 'Имя не должно быть длиннее 50 символов'
-        if (!/^[\p{L}][\p{L}\s'’-]*$/u.test(v)) return 'Имя может содержать только буквы, пробел и дефис'
+        if (v.length < NAME_MIN) return `Имя должно содержать минимум ${NAME_MIN} символа`
+        if (v.length > NAME_MAX) return `Имя не должно быть длиннее ${NAME_MAX} символов`
+        if (!NAME_PATTERN.test(v)) return 'Используйте буквы, между словами пробел, дефис или апостроф'
         return ''
     },
     email: (value) => {
         const v = value.trim()
         if (!v) return 'Укажите почту'
-        if (v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
+        if (v.length > EMAIL_MAX || v.indexOf('@') > EMAIL_LOCAL_MAX || !EMAIL_PATTERN.test(v)) {
             return 'Введите корректную почту, например example@gmail.com'
         }
         return ''
     },
-    message: (value) => {
-        if (value.length > MESSAGE_MAX) return `Не более ${MESSAGE_MAX} символов`
-        return ''
+    message: (value) =>
+        value.trim().length > MESSAGE_MAX ? `Не более ${MESSAGE_MAX} символов` : ''
+}
+
+const validate = (values) =>
+    Object.fromEntries(
+        Object.entries(validators)
+            .map(([field, validator]) => [field, validator(values[field])])
+            .filter(([, error]) => error)
+    )
+
+const getSubmitError = (error) => {
+    if (error.name === 'TimeoutError') {
+        return 'Сервер не ответил вовремя. Возможно, заявка уже получена. Если мы не свяжемся с вами, отправьте её ещё раз.'
+    }
+    if (error.status === 429) {
+        return 'Слишком много попыток. Подождите немного и отправьте снова.'
+    }
+    if (error.status >= 500) {
+        return 'Ошибка на сервере. Попробуйте позже.'
+    }
+    if (error.status) {
+        return 'Сервер не принял заявку. Проверьте данные и попробуйте ещё раз.'
+    }
+    return 'Не удалось отправить заявку. Проверьте подключение к интернету и попробуйте ещё раз.'
+}
+
+const sendRequest = async (values) => {
+    const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            name: normalizeName(values.name),
+            email: normalizeEmail(values.email),
+            type: values.type,
+            message: values.message.trim()
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT)
+    })
+
+    if (!response.ok) {
+        const error = new Error(`Ошибка HTTP: ${response.status}`)
+        error.status = response.status
+        throw error
     }
 }
 
-const validateField = (field, value) => (validators[field] ? validators[field](value) : '')
-
 export const ModalForm = () => {
-    const [values, setValues] = useState(initialValues)
-    const [errors, setErrors] = useState({})
+    const [values, setValues] = useState(INITIAL_VALUES)
     const [touched, setTouched] = useState({})
-    const [sent, setSent] = useState(false)
+    const [status, setStatus] = useState('idle')
+    const [submitError, setSubmitError] = useState('')
+    const sendingRef = useRef(false)
+    const id = useId()
+
+    const errors = validate(values)
+    const isSending = status === 'sending'
+    const messageLength = values.message.trim().length
+
+    const getError = (field) =>
+        touched[field] || field === 'message' ? errors[field] : undefined
 
     const handleChange = (event) => {
         const { name, value } = event.target
         setValues((prev) => ({ ...prev, [name]: value }))
-        setSent(false)
-
-        // после первого ухода с поля показываем ошибки сразу, пока человек печатает
-        if (touched[name]) {
-            setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }))
-        }
+        setStatus((prev) => (prev === 'sending' ? prev : 'idle'))
     }
 
     const handleBlur = (event) => {
         const { name, value } = event.target
-        setTouched((prev) => ({ ...prev, [name]: true }))
-        setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }))
+        if (value) setTouched((prev) => ({ ...prev, [name]: true }))
     }
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault()
+        if (sendingRef.current) return
 
-        const nextErrors = {
-            name: validateField('name', values.name),
-            email: validateField('email', values.email),
-            message: validateField('message', values.message)
-        }
-        setErrors(nextErrors)
         setTouched({ name: true, email: true, message: true })
 
-        const firstInvalid = Object.keys(nextErrors).find((field) => nextErrors[field])
+        const firstInvalid = Object.keys(errors)[0]
         if (firstInvalid) {
             event.currentTarget.elements[firstInvalid].focus()
             return
         }
 
-        const user = {
-            name: values.name.trim(),
-            email: values.email.trim().toLowerCase(),
-            type: values.type,
-            message: values.message.trim()
-        }
-        console.log(user)
+        sendingRef.current = true
+        setStatus('sending')
 
-        setValues(initialValues)
-        setErrors({})
-        setTouched({})
-        setSent(true)
+        try {
+            await sendRequest(values)
+            setValues(INITIAL_VALUES)
+            setTouched({})
+            setStatus('success')
+        } catch (error) {
+            console.error(error)
+            setSubmitError(getSubmitError(error))
+            setStatus('error')
+        } finally {
+            sendingRef.current = false
+        }
     }
 
     const fieldProps = (field) => ({
+        id: `${id}-${field}`,
         name: field,
         value: values[field],
         onChange: handleChange,
         onBlur: handleBlur,
-        'aria-invalid': Boolean(errors[field]),
-        'aria-describedby': errors[field] ? `${field}-error` : undefined
+        'aria-invalid': Boolean(getError(field)),
+        'aria-describedby': getError(field) ? `${id}-${field}-error` : undefined
     })
 
     const renderError = (field) =>
-        errors[field] ? (
-            <span className={classes.error} id={`${field}-error`} role='alert'>
-                {errors[field]}
+        getError(field) ? (
+            <span className={classes.error} id={`${id}-${field}-error`} role='alert'>
+                {getError(field)}
             </span>
         ) : null
 
@@ -106,61 +171,81 @@ export const ModalForm = () => {
                 Расскажите, какое жильё вы ищете, и мы свяжемся с вами в течение рабочего дня.
             </p>
 
-            <div className={classes.form__row}>
-                <label className={classes.form__field}>
-                    <span>Имя*</span>
-                    <input
-                        {...fieldProps('name')}
-                        type='text'
-                        placeholder='Как к вам обращаться'
-                        autoComplete='name'
-                        maxLength={50}
+            <fieldset disabled={isSending} style={{ display: 'contents' }}>
+                <div className={classes.form__row}>
+                    <div className={classes.form__field}>
+                        <label htmlFor={`${id}-name`}>
+                            <span>Имя*</span>
+                        </label>
+                        <input
+                            {...fieldProps('name')}
+                            type='text'
+                            placeholder='Как к вам обращаться'
+                            autoComplete='name'
+                            required
+                        />
+                        {renderError('name')}
+                    </div>
+
+                    <div className={classes.form__field}>
+                        <label htmlFor={`${id}-email`}>
+                            <span>Почта*</span>
+                        </label>
+                        <input
+                            {...fieldProps('email')}
+                            type='email'
+                            placeholder='example@gmail.com'
+                            autoComplete='email'
+                            required
+                        />
+                        {renderError('email')}
+                    </div>
+                </div>
+
+                <div className={classes.form__field}>
+                    <label htmlFor={`${id}-type`}>
+                        <span>Что ищете</span>
+                    </label>
+                    <select id={`${id}-type`} name='type' value={values.type} onChange={handleChange}>
+                        {TYPE_OPTIONS.map(({ value, label }) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div className={classes.form__field}>
+                    <label htmlFor={`${id}-message`}>
+                        <span>Комментарий</span>
+                    </label>
+                    <textarea
+                        {...fieldProps('message')}
+                        rows={3}
+                        placeholder='Бюджет, район, пожелания'
                     />
-                    {renderError('name')}
-                </label>
+                    <span className={classes.counter}>
+                        {messageLength} / {MESSAGE_MAX}
+                    </span>
+                    {renderError('message')}
+                </div>
+            </fieldset>
 
-                <label className={classes.form__field}>
-                    <span>Почта*</span>
-                    <input
-                        {...fieldProps('email')}
-                        type='email'
-                        placeholder='example@gmail.com'
-                        autoComplete='email'
-                        maxLength={254}
-                    />
-                    {renderError('email')}
-                </label>
-            </div>
-
-            <label className={classes.form__field}>
-                <span>Что ищете</span>
-                <select name='type' value={values.type} onChange={handleChange}>
-                    <option value='flat'>Квартиру</option>
-                    <option value='house'>Дом</option>
-                    <option value='apartment'>Апартаменты</option>
-                </select>
-            </label>
-
-            <label className={classes.form__field}>
-                <span>Комментарий</span>
-                <textarea
-                    {...fieldProps('message')}
-                    rows='3'
-                    placeholder='Бюджет, район, пожелания'
-                />
-                <span className={classes.counter}>
-                    {values.message.length} / {MESSAGE_MAX}
-                </span>
-                {renderError('message')}
-            </label>
-
-            {sent && (
+            {status === 'success' && (
                 <p className={classes.success} role='status'>
                     Спасибо! Заявка отправлена, мы скоро свяжемся с вами.
                 </p>
             )}
 
-            <button type='submit' className={classes.form__submit}>Отправить заявку</button>
+            {status === 'error' && (
+                <p className={classes.error} role='alert'>
+                    {submitError}
+                </p>
+            )}
+
+            <button type='submit' className={classes.form__submit} disabled={isSending}>
+                {isSending ? 'Отправляем...' : 'Отправить заявку'}
+            </button>
 
             <small className={classes.form__note}>
                 Нажимая кнопку, вы соглашаетесь на обработку персональных данных.

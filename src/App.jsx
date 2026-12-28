@@ -4,7 +4,9 @@ import {
   HeroBlock, 
   InfoBlock, 
   Footer,
-  Counter
+  Counter,
+  TodoList,
+  Reviews
 } from './components'
 
 export const App = () => {
@@ -14,6 +16,8 @@ export const App = () => {
       <HeroBlock />
       <InfoBlock />
       <Counter />
+      <TodoList />
+      <Reviews />
       <Footer />
     </>
   )
