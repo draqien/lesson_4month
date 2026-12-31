@@ -1,6 +1,7 @@
 import classes from './Header.module.css'
 import { Button, Modal, ModalForm } from '../index.js'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 export const Header = () => {
     const [open, setOpen] = useState(false)
@@ -15,16 +16,16 @@ export const Header = () => {
 
     const links = [
         {
-            text: 'Каталог',
-            href: '#catalog'
-        },
-        {
-            text: 'Услуги',
-            href: '#services'
+            text: 'Главная',
+            href: '/'
         },
         {
             text: 'О нас',
-            href: '#about'
+            href: '/about'
+        },
+        {
+            text: 'Каталог',
+            href: '/catalog'
         },
         {
             text: 'Контакты',
@@ -46,12 +47,15 @@ export const Header = () => {
                 <nav className={classes.header__nav} aria-label='Основное меню'>
                     {
                         links.map(link => (
-                            <a
-                                key={link.href}
-                                href={link.href}
-                            >
-                                {link.text}
-                            </a>
+                            link.href.startsWith('#') ? (
+                                <a key={link.href} href={link.href}>
+                                    {link.text}
+                                </a>
+                            ) : (
+                                <Link key={link.href} to={link.href}>
+                                    {link.text}
+                                </Link>
+                            )
                         ))
                     }
                 </nav>

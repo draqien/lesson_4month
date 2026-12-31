@@ -2,6 +2,7 @@
     background: #17352d;
     color: #cfe0da;
     text-align: left;
+    
 }
 
 .footer *,
@@ -13,7 +14,7 @@
 .footer__container {
     max-width: 1248px;
     margin: 0 auto;
-    padding: 56px 24px 24px;
+    padding: 56px 24px 224px;
 }
 
 .footer__grid {
